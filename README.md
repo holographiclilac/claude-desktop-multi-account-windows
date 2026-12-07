@@ -10,6 +10,20 @@
 
 ---
 
+## Quick start
+
+A short version. Each step links to the detailed section; read those before running the scripts.
+
+1. **Confirm the installation and the version:** check that Claude Desktop is installed as an MSIX package ([4.1](#41-confirm-the-installation)) and, before building anything, test that your version opens a second instance ([4.2](#42-recommended-test-whether-your-version-accepts-a-second-instance)).
+2. **Download the scripts** [`scripts/Launch-Claude.ps1`](scripts/Launch-Claude.ps1) and [`scripts/watcher.ps1`](scripts/watcher.ps1) into `%USERPROFILE%\Claude-Launchers` ([4.3](#43-create-the-scripts-folder)).
+3. **If Windows marked them as "from the internet",** run `Unblock-File "$env:USERPROFILE\Claude-Launchers\*.ps1"` ([4.3](#43-create-the-scripts-folder)).
+4. **Create the two Desktop shortcuts**, "Claude Account 1" and "Claude Account 2" ([4.6](#46-create-the-shortcuts)).
+5. **First login of account 2:** really quit account 1 from the tray icon (the X is not enough), start the watcher in a visible PowerShell window, then open account 2 with its shortcut and sign in; let the browser open Claude ([5](#5-first-login-of-account-2-the-delicate-part)).
+6. **Before opening account 1 again,** close the watcher's PowerShell window (or wait out its 10 minutes); while it runs, any account 1 process that opens gets killed. Then open account 1 the usual way, and both stay open together ([5](#5-first-login-of-account-2-the-delicate-part)).
+7. **Daily use:** open each account with its shortcut or its taskbar button ([6](#6-pin-to-the-taskbar), [7](#7-daily-use)). Golden rule: never kill Claude processes blindly (for example `Stop-Process -Name claude`), because Claude Code's `claude.exe` has the same name ([4.8](#48-write-down-the-golden-rule)).
+
+---
+
 ## Repository contents
 
 | Path | What it is |
@@ -26,6 +40,7 @@
 
 ## Table of contents
 
+* [Quick start](#quick-start)
 1. [What this does and does not do](#1-what-this-does-and-does-not-do)
 2. [Requirements](#2-requirements)
 3. [How it works (the theory)](#3-how-it-works-the-theory)
