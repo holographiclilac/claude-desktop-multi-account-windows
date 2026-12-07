@@ -1,0 +1,10 @@
+# Compiled helper built locally by Launch-Claude.ps1 (never commit binaries)
+*.dll
+# Log written by watcher.ps1 (can contain parts of login links)
+*.log
+# Backups / editor files
+*.bak
+*.tmp
+.vscode/
+Thumbs.db
+desktop.ini
