@@ -53,6 +53,7 @@ A short version. Each step links to the detailed section; read those before runn
 10. [Security](#10-security)
 11. [How to undo everything](#11-how-to-undo-everything)
 12. [Credits and references](#12-credits-and-references)
+- [Contributing](#contributing)
 
 ---
 
@@ -500,6 +501,12 @@ Run the test from section 4.2 again, check that the window names (`"Claude"`, cl
 - Rules from the original guide that apply here too: one login at a time, never open the same profile twice at once, do not duplicate the app, and profile folder names must not be a prefix of one another.
 - **Authorship:** method developed and tested on a real PC by the repository owner, with the help of an AI assistant, on 2026-12-07. The scripts are free to use, adapt and share, without warranty (see [LICENSE](LICENSE)).
 - Tested version: Claude Desktop MSIX **18.35363.2.0**, Windows 11 (build 22000), Windows PowerShell 5.1. **It may break with updates.** If you find adjustments for other versions, please share them with the community (issues and pull requests are welcome).
+
+---
+
+## Contributing
+
+Bug reports, fixes and improvements are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first; it explains how to report a bug, how to suggest changes, and the style rules for the scripts. Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md). For security problems, follow [SECURITY.md](SECURITY.md) and report them privately instead of opening a public issue. Questions go to [Discussions](https://github.com/holographiclilac/claude-desktop-multi-account-windows/discussions). All contributions are under the [MIT License](LICENSE).
 
 ---
 
