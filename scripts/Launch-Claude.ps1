@@ -24,6 +24,16 @@ $exe = Join-Path $app "app\Claude.exe"
 $prof = Join-Path $env:APPDATA $ProfileName         # profile folder of account 2
 $dll = Join-Path $PSScriptRoot "ClaudeWindows.dll"  # precompiled C# helper (speeds up later runs)
 
+# --- Icon for the account 2 taskbar button ---
+# A stable icon file in this script's folder (built by Make-Icon.ps1), so the
+# button keeps its icon after a Claude update moves the install folder.
+# If the file does not exist yet, try to build it once; if that fails, use the
+# icon inside Claude.exe, as before.
+$ico = Join-Path $PSScriptRoot "Claude.ico"
+$makeIcon = Join-Path $PSScriptRoot "Make-Icon.ps1"
+if (-not (Test-Path $ico) -and (Test-Path $makeIcon)) { & $makeIcon | Out-Null }
+if (Test-Path $ico) { $icon = "$ico,0" } else { $icon = "$exe,0" }
+
 # --- C# code: finds the Claude windows and sets the taskbar properties ---
 # (The same code is available as a standalone file in ..\src\ClaudeWindows.cs)
 $cs = @"
@@ -114,7 +124,7 @@ foreach ($h in $vis) {
   if ($Account -eq 2) {
     # Own taskbar button: AUMID, relaunch command, icon and name.
     $cmd = "`"$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$PSCommandPath`" -Account 2"
-    [void][ClaudeWindows]::SetTaskbarIdentity($h, $Aumid, $cmd, "$exe,0", $DisplayName)
+    [void][ClaudeWindows]::SetTaskbarIdentity($h, $Aumid, $cmd, $icon, $DisplayName)
   }
   # Only bring to front (do not force ShowWindow on a hidden window).
   [ClaudeWindows]::BringToFront($h)
