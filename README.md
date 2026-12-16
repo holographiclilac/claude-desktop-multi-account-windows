@@ -15,9 +15,9 @@
 A short version. Each step links to the detailed section; read those before running the scripts.
 
 1. **Confirm the installation and the version:** check that Claude Desktop is installed as an MSIX package ([4.1](#41-confirm-the-installation)) and, before building anything, test that your version opens a second instance ([4.2](#42-recommended-test-whether-your-version-accepts-a-second-instance)).
-2. **Download the scripts** [`scripts/Launch-Claude.ps1`](scripts/Launch-Claude.ps1) and [`scripts/watcher.ps1`](scripts/watcher.ps1) into `%USERPROFILE%\Claude-Launchers` ([4.3](#43-create-the-scripts-folder)).
+2. **Download the scripts** [`scripts/Launch-Claude.ps1`](scripts/Launch-Claude.ps1), [`scripts/watcher.ps1`](scripts/watcher.ps1) and [`scripts/Make-Icon.ps1`](scripts/Make-Icon.ps1) into `%USERPROFILE%\Claude-Launchers` ([4.3](#43-create-the-scripts-folder)).
 3. **If Windows marked them as "from the internet",** run `Unblock-File "$env:USERPROFILE\Claude-Launchers\*.ps1"` ([4.3](#43-create-the-scripts-folder)).
-4. **Create the two Desktop shortcuts**, "Claude Account 1" and "Claude Account 2" ([4.6](#46-create-the-shortcuts)).
+4. **Create the stable icon** `Claude.ico` with `Make-Icon.ps1` ([4.3.1](#431-create-the-stable-icon)), then **create the two Desktop shortcuts**, "Claude Account 1" and "Claude Account 2" ([4.6](#46-create-the-shortcuts)).
 5. **First login of account 2:** really quit account 1 from the tray icon (the X is not enough), start the watcher in a visible PowerShell window, then open account 2 with its shortcut and sign in; let the browser open Claude ([5](#5-first-login-of-account-2-the-delicate-part)).
 6. **Before opening account 1 again,** close the watcher's PowerShell window (or wait out its 10 minutes); while it runs, any account 1 process that opens gets killed. Then open account 1 the usual way, and both stay open together ([5](#5-first-login-of-account-2-the-delicate-part)).
 7. **Daily use:** open each account with its shortcut or its taskbar button ([6](#6-pin-to-the-taskbar), [7](#7-daily-use)). Golden rule: never kill Claude processes blindly (for example `Stop-Process -Name claude`), because Claude Code's `claude.exe` has the same name ([4.8](#48-write-down-the-golden-rule)).
@@ -31,6 +31,7 @@ A short version. Each step links to the detailed section; read those before runn
 | `README.md` | This guide |
 | `scripts/Launch-Claude.ps1` | **Launcher** for both accounts (`-Account 1` or `-Account 2`) |
 | `scripts/watcher.ps1` | **Login watcher**: forwards the `claude://` login link to account 2 (only needed for the first login, or to sign account 2 in again) |
+| `scripts/Make-Icon.ps1` | **Icon builder**: writes `Claude.ico`, a stable copy of Claude's icon that survives Claude updates |
 | `src/ClaudeWindows.cs` | Source code of the small C# helper (window lookup + taskbar properties). The launcher compiles it itself on first run, so **no binary is shipped** |
 | `LICENSE` | MIT |
 
@@ -163,7 +164,7 @@ The fix is to give the account 2 window its own AUMID (`Claude.Account2`), along
 |---|---|
 | `AppUserModel.ID` | its own identity, so it gets a separate taskbar button |
 | `AppUserModel.RelaunchCommand` | the command the button runs when pinned or reopened (our launcher, `-Account 2`) |
-| `AppUserModel.RelaunchIconResource` | the button's icon (the one from `Claude.exe` itself) |
+| `AppUserModel.RelaunchIconResource` | the button's icon (the stable `Claude.ico` in the scripts folder, or the one from `Claude.exe` if that file does not exist) |
 | `AppUserModel.RelaunchDisplayNameResource` | the displayed name ("Claude Account 2") |
 
 This is done through the Windows API `SHGetPropertyStoreForWindow` (the script compiles a small piece of C# to call it).
@@ -220,24 +221,38 @@ Get-ChildItem "$env:LOCALAPPDATA\Packages\Claude_*\LocalCache\Roaming" -Filter '
 
 ### 4.3 Create the scripts folder
 
-You can clone/download this repository anywhere, but the rest of this guide assumes the two scripts live in `%USERPROFILE%\Claude-Launchers`:
+You can clone/download this repository anywhere, but the rest of this guide assumes the scripts live in `%USERPROFILE%\Claude-Launchers`:
 
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\Claude-Launchers" | Out-Null
 ```
 
-Copy `scripts\Launch-Claude.ps1` and `scripts\watcher.ps1` into that folder. The files end up like this:
+Copy `scripts\Launch-Claude.ps1`, `scripts\watcher.ps1` and `scripts\Make-Icon.ps1` into that folder. The files end up like this:
 
 | File | Purpose |
 |---|---|
 | `Launch-Claude.ps1` | **Launcher** for both accounts (`-Account 1` or `-Account 2`) |
 | `watcher.ps1` | **Login watcher** (only used the first time, and if you need to sign account 2 in again) |
+| `Make-Icon.ps1` | **Icon builder** (run once, section 4.3.1) |
+| `Claude.ico` | created by `Make-Icon.ps1`: the icon used by the shortcuts and by account 2's taskbar button |
 | `ClaudeWindows.dll` | created automatically on first use (compiled C# code) |
 | `watcher.log` | created by the watcher |
 
 > **If you copy the code by hand** instead of using the files from this repository: paste each block into Notepad and save with the `.ps1` extension (under "Save as type" choose "All files"), or use VS Code. The scripts are plain ASCII, so encoding does not matter.
 >
 > **If the files came from a download (zip/browser):** Windows may mark them as "from the internet". The shortcuts use `-ExecutionPolicy Bypass`, which is enough in most setups; if PowerShell still refuses, right-click each `.ps1` > Properties > "Unblock", or run `Unblock-File "$env:USERPROFILE\Claude-Launchers\*.ps1"`.
+
+### 4.3.1 Create the stable icon
+
+Run the icon builder once:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Claude-Launchers\Make-Icon.ps1"
+```
+
+It should print `icon written: ...\Claude.ico (5 sizes: 256, 48, 32, 24, 16)`. It takes Claude's official icon in several sizes from the PNG files inside the installed package and saves them as `Claude.ico` **in the scripts folder**. That folder does not change when Claude updates, unlike the install folder (`...\WindowsApps\Claude_<version>_...`), so the shortcuts and the taskbar button keep their icon after an update. If `Launch-Claude.ps1` runs and `Claude.ico` does not exist yet, it runs `Make-Icon.ps1` itself.
+
+If it prints `icon assets not found`, no `Claude.ico` is created, and the shortcuts and the taskbar button fall back to the icon inside `Claude.exe`. That works, but that icon can go blank after a Claude update (see section 9, "Icon went blank after a Claude update").
 
 ### 4.4 Script 1: `Launch-Claude.ps1` (the launcher)
 
@@ -246,7 +261,7 @@ The full script is in [`scripts/Launch-Claude.ps1`](scripts/Launch-Claude.ps1). 
 1. Look up the installed package and the path of `Claude.exe` (it changes with every update).
 2. Compile (first run only) or load `ClaudeWindows.dll`, the C# helper that finds Claude windows and writes the taskbar properties.
 3. If the requested account has no visible window, open it. If its processes exist but no window ever shows up, run the recovery routine (account 2 only).
-4. For account 2, write the taskbar identity (AUMID, relaunch command, icon, name) on its window.
+4. For account 2, write the taskbar identity (AUMID, relaunch command, icon, name) on its window. The icon is `Claude.ico` from the scripts folder when it exists, otherwise the icon inside `Claude.exe`.
 5. Bring the window to the front.
 
 What each part does, in a few words:
@@ -278,13 +293,15 @@ The PowerShell below creates two shortcuts on your Desktop, "Claude Account 1" a
 $launch = Join-Path $env:USERPROFILE 'Claude-Launchers'
 $ps  = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 $exe = Join-Path (Get-AppxPackage -Name Claude).InstallLocation 'app\Claude.exe'
+$ico = Join-Path $launch 'Claude.ico'
+if (Test-Path $ico) { $icon = "$ico,0" } else { $icon = "$exe,0" }   # stable icon if it exists
 $desk = [Environment]::GetFolderPath('Desktop')
 $ws = New-Object -ComObject WScript.Shell
 foreach ($n in 1, 2) {
   $l = $ws.CreateShortcut((Join-Path $desk "Claude Account ${n}.lnk"))
   $l.TargetPath = $ps
   $l.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$launch\Launch-Claude.ps1`" -Account $n"
-  $l.IconLocation = "$exe,0"
+  $l.IconLocation = $icon
   $l.WorkingDirectory = $launch
   $l.Save()
 }
@@ -297,7 +314,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%US
 powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "%USERPROFILE%\Claude-Launchers\Launch-Claude.ps1" -Account 2
 ```
 
-> **Watch out for the shortcut icon:** the path of `Claude.exe` has the version in its name. After a Claude update, the icon *of the shortcut file* may go blank. Just run this block again. The icon of account 2's **taskbar button** does not suffer from this, because `Launch-Claude.ps1` recomputes it every time it runs.
+> **Run section 4.3.1 first**, so that `Claude.ico` exists. Otherwise the shortcuts use the icon inside `Claude.exe`, whose path has the version in its name (`...\WindowsApps\Claude_<version>_...`). After a Claude update, that folder is gone and the shortcut icon goes blank. The same happens to account 2's **taskbar button** if it was set up with the `Claude.exe` icon: Windows keeps the icon that was current when the button was pinned. With `Claude.ico`, neither goes blank. If you set this up before, see section 9 ("Icon went blank after a Claude update").
 
 ### 4.7 Check where account 2's profile folder ended up (optional)
 
@@ -370,7 +387,7 @@ If, when you hover, the thumbnails appear at the **far left of the screen** inst
 - **Open account 2:** the pinned "Claude Account 2" button (or the Desktop shortcut).
 - Each shortcut does the right thing in any situation: it opens if closed, and if hidden in the tray or minimized, it brings the window to the front.
 - **The X hides it in the tray** (scheduled tasks can keep running). **To really quit**, right-click Claude's icon **in the tray** and choose **Quit**. Each account has its own tray icon: quit each one.
-- **After updating Claude:** quit both accounts from the tray and reopen. The scripts find the new path on their own. If the Desktop shortcut icon goes blank, run the block from section 4.6 again.
+- **After updating Claude:** quit both accounts from the tray and reopen. The scripts find the new path on their own. If a Desktop shortcut icon or account 2's taskbar button goes blank, see section 9 ("Icon went blank after a Claude update").
 - **When you need to sign account 2 in again** (for example, if the login expires): repeat section 5.
 - Account 2's **window size** starts small (it is a new profile). Enlarge it once and it remembers the size.
 
@@ -447,6 +464,16 @@ Account 2's AUMID is only written when the window exists. Open account 2 with `L
 
 **The second instance quits by itself (exit code 0) as soon as it opens.**
 It may be a single-instance lock (section 4.2). We did not see this on version 18.35363.2.0; see the source cited in the credits.
+
+**Icon went blank after a Claude update.**
+When Claude Desktop updates itself, the MSIX package moves to a new folder (for example `C:\Program Files\WindowsApps\Claude_18.x...` becomes `Claude_19.x...`), and the old folder disappears. If the Desktop shortcuts or account 2's taskbar button take their icon from `...\app\Claude.exe,0` in the old folder, they show a blank icon. For the taskbar, Windows keeps the icon that was current when the button was pinned, so a pinned button set up with the `Claude.exe` icon also goes blank. The scripts themselves are not affected: they look up the new path every time they run.
+To fix an existing setup:
+1. Copy the new [`scripts/Make-Icon.ps1`](scripts/Make-Icon.ps1) into `%USERPROFILE%\Claude-Launchers`, and replace `Launch-Claude.ps1` there with the new version (or, if you prefer, check that your `Launch-Claude.ps1` uses `Claude.ico` for the account 2 icon).
+2. Run `Make-Icon.ps1` (section 4.3.1).
+3. Run the shortcut block from section 4.6 again, so both Desktop shortcuts point to `Claude.ico`.
+4. If account 2's taskbar button is blank: close account 2, right-click the blank button and choose **Unpin from taskbar**, open account 2 with the "Claude Account 2" shortcut, right-click its button and choose **Pin to taskbar**.
+
+If the Desktop still shows the old or blank icon, press **F5** on the Desktop. If that does not help, Windows may be holding the old image in its icon cache: sign out and sign in again.
 
 **It stopped working after a Claude update.**
 Run the test from section 4.2 again, check that the window names (`"Claude"`, class `Chrome_WidgetWin_1`) and the link format (`claude://login/...`) are still the same, and look at `watcher.log`. The method depends on those details.

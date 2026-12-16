@@ -8,3 +8,5 @@
 .vscode/
 Thumbs.db
 desktop.ini
+# Stable icon built locally by Make-Icon.ps1 (never commit binaries)
+*.ico
